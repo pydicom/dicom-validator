@@ -577,12 +577,12 @@ class IODValidator:
         elif data_element := self._lookup_tag(tag_id):
             assert data_element is not None
             index = condition["index"]
-            if index > 0:
-                if index <= data_element.VM:
+            if data_element.VM > 1:
+                if index == 0:
+                    tag_value = data_element.value[0]
+                elif index <= data_element.VM:
                     tag_value = data_element.value[index - 1]
-            elif data_element.VM > 1:
-                tag_value = data_element.value[0]
-            else:
+            elif index <= data_element.VM:
                 tag_value = data_element.value
             if tag_value is None:
                 return False

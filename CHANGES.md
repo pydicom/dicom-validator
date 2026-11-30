@@ -5,6 +5,9 @@ The released versions correspond to PyPi releases.
 ## Unreleased
 
 ### Fixes
+* Condition parsing now retains 1-based DICOM value indices (matching
+  `IODValidator`), so indexed tag value conditions (Value 1, 2, 3, 4) check
+  the intended element instead of the preceding value.
 * Error totals correctly count accumulated module errors across repeated updates.
 * File validation restores the caller's pydicom reading validation mode after
   dataset validation and result handling, including when either raises an error.

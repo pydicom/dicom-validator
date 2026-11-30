@@ -111,7 +111,7 @@ class Condition:
         tag: str | None
             the ID of the required tag in the form '(####,####)' or None
         index: int
-            the index of the tag for multivalued tags or 0
+            the 1-based index of the tag for multivalued tags or 0
         values: list[str] | None
             a list of values the tag shall have if the condition
             is fulfilled, or None

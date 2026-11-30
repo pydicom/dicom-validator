@@ -209,7 +209,7 @@ class ConditionGrammar:
         tag_index = 0
         index = 0
         if result[0] in ("1", "2", "3", "4"):
-            tag_index = int(result[0]) - 1
+            tag_index = int(result[0])
             index += 1
         values: list = result[index + 1 :]  # type: ignore[assignment]
         return self._validate_condition(
@@ -485,17 +485,17 @@ class ConditionGrammar:
         expr_index = 0
         tag_index = 0
         if len(tag_expr) > 1 and is_index(tag_expr[expr_index]):
-            tag_index = int(tag_expr[expr_index]) - 1
+            tag_index = int(tag_expr[expr_index])
             expr_index += 1
         tag_name = tag_expr[expr_index]
         expr_index += 1
         if len(tag_expr) > expr_index and is_index(tag_expr[expr_index]):
-            tag_index = int(tag_expr[expr_index]) - 1
+            tag_index = int(tag_expr[expr_index])
             expr_index += 1
         tag_id = tag_expr[expr_index] if len(tag_expr) > expr_index else None
         expr_index += 1
         if len(tag_expr) > expr_index and is_index(tag_expr[expr_index]):
-            tag_index = int(tag_expr[expr_index]) - 1
+            tag_index = int(tag_expr[expr_index])
         tag = self._tag_id_from_id_and_name(tag_id, tag_name)
         if tag is None:
             raise ParseException(f"Not a valid tag expression: {tag_expr}")
