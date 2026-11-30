@@ -265,7 +265,7 @@ class TestValueConditionParser:
         )
         assert result.type == ConditionType.MandatoryOrNotAllowed
         assert result.tag == "(0008,0008)"
-        assert result.index == 2
+        assert result.index == 3
         assert result.operator == ConditionOperator.EqualsValue
         assert result.values == ["GATED", "GATED TOMO", "RECON GATED TOMO"]
 
@@ -285,7 +285,7 @@ class TestValueConditionParser:
         )
         assert result.type == ConditionType.MandatoryOrUserDefined
         assert result.tag == "(0054,1000)"
-        assert result.index == 1
+        assert result.index == 2
         assert result.operator == ConditionOperator.EqualsValue
         assert result.values == ["REPROJECTION"]
 
@@ -296,7 +296,7 @@ class TestValueConditionParser:
         )
         assert result.type == ConditionType.MandatoryOrUserDefined
         assert result.tag == "(0008,0008)"
-        assert result.index == 0
+        assert result.index == 1
         assert result.operator == ConditionOperator.EqualsValue
         assert result.values == ["ORIGINAL"]
 
@@ -371,7 +371,7 @@ class TestValueConditionParser:
         assert result.type == ConditionType.MandatoryOrUserDefined
         assert result.tag == "(0008,0008)"
         assert result.operator == ConditionOperator.EqualsValue
-        assert result.index == 2
+        assert result.index == 3
         assert result.values == ["WHOLE BODY", "STATIC"]
 
     def test_is_with_one_letter_values(self, parser):
@@ -696,7 +696,7 @@ class TestValueConditionParser:
         )
         assert result.type == ConditionType.MandatoryOrUserDefined
         assert result.tag == "(0008,0008)"
-        assert result.index == 0
+        assert result.index == 1
         assert result.operator == ConditionOperator.EqualsValue
         assert result.values == ["DERIVED"]
 
@@ -761,7 +761,7 @@ class TestValueConditionParser:
         assert result.operator == ConditionOperator.EqualsValue
         assert result.tag == "(0008,0008)"
         assert result.values == ["FLUENCE"]
-        assert result.index == 2
+        assert result.index == 3
 
     def test_third_value(self, parser):
         result = parser.parse(
@@ -783,7 +783,7 @@ class TestValueConditionParser:
         assert result.operator == ConditionOperator.EqualsValue
         assert result.tag == "(0008,0008)"
         assert result.values == ["SIMULATOR", "PORTAL"]
-        assert result.index == 2
+        assert result.index == 3
 
     def test_is_not_and_not(self, parser):
         result = parser.parse(
@@ -1093,13 +1093,13 @@ class TestCompositeConditionParser:
         assert len(result.or_conditions) == 2
         assert result.or_conditions[0].operator == ConditionOperator.EqualsValue
         assert result.or_conditions[0].tag == "(0008,0008)"
-        assert result.or_conditions[0].index == 0
+        assert result.or_conditions[0].index == 1
         assert result.or_conditions[0].values == ["DERIVED"]
         and_conditions = result.or_conditions[1].and_conditions
         assert len(and_conditions) == 2
         assert and_conditions[0].operator == ConditionOperator.EqualsValue
         assert and_conditions[0].tag == "(0008,0008)"
-        assert and_conditions[0].index == 0
+        assert and_conditions[0].index == 1
         assert and_conditions[0].values == ["ORIGINAL"]
         assert and_conditions[1].operator == ConditionOperator.EqualsValue
         assert and_conditions[1].tag == "(0008,0068)"
@@ -1140,11 +1140,11 @@ class TestCompositeConditionParser:
         assert len(result.and_conditions) == 2
         assert result.and_conditions[0].tag == "(0008,0008)"
         assert result.and_conditions[0].operator == ConditionOperator.EqualsValue
-        assert result.and_conditions[0].index == 3
+        assert result.and_conditions[0].index == 4
         assert result.and_conditions[0].values == ["TRANSMISSION"]
         assert result.and_conditions[1].tag == "(0008,0008)"
         assert result.and_conditions[1].operator == ConditionOperator.NotEqualsValue
-        assert result.and_conditions[1].index == 2
+        assert result.and_conditions[1].index == 3
         assert result.and_conditions[1].values == [
             "TOMO",
             "GATED TOMO",
