@@ -154,6 +154,53 @@ class TestReadPart3:
         assert len(macros) == 16
 
     @pytest.mark.parametrize(
+        "edition,segmentation_macro_nr,parametric_map_macro_nr",
+        [("2015b", 6, 14), ("2026b", 7, 18)],
+        indirect=["edition"],
+        scope="session",
+    )
+    def test_group_macros_in_functional_groups_section(
+        self, reader, segmentation_macro_nr, parametric_map_macro_nr
+    ):
+        descriptions = reader.iod_descriptions()
+        # in these IODs, the section with the table of the macros is named
+        # "... Functional Groups" instead of "... Functional Group Macros"
+        segmentation_macros = descriptions["A.51"]["group_macros"]
+        assert len(segmentation_macros) == segmentation_macro_nr
+        segmentation = segmentation_macros.get("Segmentation")
+        assert segmentation
+        assert segmentation["ref"] == "C.8.20.3.1"
+        pixel_measures = segmentation_macros.get("Pixel Measures")
+        assert pixel_measures
+        assert pixel_measures["ref"] == "C.7.6.16.2.1"
+
+        parametric_map_macros = descriptions["A.75"]["group_macros"]
+        assert len(parametric_map_macros) == parametric_map_macro_nr
+        assert "Real World Value Mapping" in parametric_map_macros
+
+    def test_group_macros_in_height_map_segmentation(self, reader):
+        descriptions = reader.iod_descriptions()
+        macros = descriptions["A.91"]["group_macros"]
+        assert len(macros) == 8
+        assert "Pixel Measures" in macros
+
+    @pytest.mark.parametrize(
+        "edition,macro_nr",
+        [("2015b", 27), ("2026b", 29)],
+        indirect=["edition"],
+        scope="session",
+    )
+    def test_group_macros_in_referenced_table(self, reader, macro_nr):
+        descriptions = reader.iod_descriptions()
+        # the Enhanced MR Color Image IOD has no table of its own,
+        # it refers to the table of the Enhanced MR Image IOD
+        enhanced_mr_macros = descriptions["A.36.2"]["group_macros"]
+        assert len(enhanced_mr_macros) == macro_nr
+        enhanced_mr_color_macros = descriptions["A.36.4"]["group_macros"]
+        assert list(enhanced_mr_color_macros) == list(enhanced_mr_macros)
+        assert enhanced_mr_color_macros["Pixel Measures"]["ref"] == "C.7.6.16.2.1"
+
+    @pytest.mark.parametrize(
         "edition,desc_nr",
         [("2015b", 9), ("2026b", 14)],
         indirect=["edition"],
@@ -201,7 +248,7 @@ class TestReadPart3:
 
     @pytest.mark.parametrize(
         "edition,desc_nr",
-        [("2015b", 452), ("2026b", 672)],
+        [("2015b", 454), ("2026b", 678)],
         indirect=["edition"],
         scope="session",
     )

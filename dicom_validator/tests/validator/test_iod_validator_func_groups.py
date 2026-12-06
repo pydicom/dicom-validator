@@ -358,3 +358,51 @@ class TestIODValidatorFuncGroups:
         )
         # Partial Fourier missing with FrameType ORIGINAL
         assert has_tag_error(result, "MR Modifier", 0x0018_9081, ErrorCode.TagMissing)
+
+    @pytest.mark.per_frame_macros(
+        [
+            {
+                "SegmentIdentificationSequence": [{"ReferencedSegmentNumber": 1}],
+                "DerivationImageSequence": [],
+            }
+        ]
+    )
+    def test_segmentation_macros_are_expected(self, validator):
+        validator._dataset.SOPClassUID = uid.SegmentationStorage
+        result = validator.validate()
+        # the macros belong to the Segmentation IOD
+        for tag in (0x0062_000A, 0x0008_9124):
+            assert not has_tag_error(
+                result,
+                "Multi-frame Functional Groups",
+                tag,
+                ErrorCode.TagUnexpected,
+            )
+        assert not has_tag_error(
+            result, "Segmentation", 0x0062_000B, ErrorCode.TagMissing
+        )
+
+    @pytest.mark.per_frame_macros([{"SegmentIdentificationSequence": [{}]}])
+    def test_missing_tag_in_segmentation_macro(self, validator):
+        validator._dataset.SOPClassUID = uid.SegmentationStorage
+        result = validator.validate()
+        assert not has_tag_error(
+            result,
+            "Multi-frame Functional Groups",
+            0x0062_000A,
+            ErrorCode.TagUnexpected,
+        )
+        # Referenced Segment Number is type 1 in the Segmentation macro
+        assert has_tag_error(result, "Segmentation", 0x0062_000B, ErrorCode.TagMissing)
+
+    @pytest.mark.per_frame_macros([{"CTAcquisitionTypeSequence": [{}]}])
+    def test_macro_of_other_iod_in_segmentation(self, validator):
+        validator._dataset.SOPClassUID = uid.SegmentationStorage
+        result = validator.validate()
+        # CT Acquisition Type is not a macro of the Segmentation IOD
+        assert has_tag_error(
+            result,
+            "Multi-frame Functional Groups",
+            0x0018_9301,
+            ErrorCode.TagUnexpected,
+        )
