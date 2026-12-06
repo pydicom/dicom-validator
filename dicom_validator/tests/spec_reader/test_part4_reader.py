@@ -60,3 +60,11 @@ class TestPart4Reader:
     def test_secondary_capture_fix(self, reader):
         iod_chapter = reader.iod_chapter(sop_class_uid="1.2.840.10008.5.1.4.1.1.7")
         assert iod_chapter == "A.8.1"
+
+    def test_sop_class_with_link_outside_of_paragraph(self, reader):
+        # in the rows of these SOP Classes, the link to the IOD
+        # is not inside a paragraph
+        # Microscopy Bulk Simple Annotations Storage
+        assert reader.iod_chapter("1.2.840.10008.5.1.4.1.1.91.1") == "A.87"
+        # Content Assessment Results Storage
+        assert reader.iod_chapter("1.2.840.10008.5.1.4.1.1.90.1") == "A.81"

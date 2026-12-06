@@ -54,6 +54,9 @@ class Part4Reader(SpecReader):
                 # and Specialization (only since 2020c)
                 uid = self.cleaned_value(self._find_text(column_nodes[1]))
                 target_node = self._find(column_nodes[2], ["para", "olink"])
+                if target_node is None:
+                    # in some rows, the link is not inside a paragraph
+                    target_node = self._find(column_nodes[2], ["olink"])
                 if target_node is not None:
                     chapter = target_node.attrib["targetptr"].split("_")[1]
                     self._sop_class_uids[uid] = chapter

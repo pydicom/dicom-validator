@@ -2,6 +2,13 @@
 The released versions correspond to PyPi releases.
 `dicom-validator` versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixes
+* The Microscopy Bulk Simple Annotations Storage and Content Assessment Results
+  Storage SOP Classes are now found in the standard. Before, datasets of these
+  SOP Classes were reported with an unknown SOP Class UID and were not validated.
+
 ## [Version 0.9.1](https://pypi.python.org/pypi/dicom-validator/0.9.1) (2026-12-05)
 Bug fix release.
 
