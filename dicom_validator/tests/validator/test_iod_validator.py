@@ -860,3 +860,64 @@ class TestIODValidator:
         assert not has_tag_error(
             result, "Multi-frame Functional Groups", 0x5200_9229, ErrorCode.TagMissing
         )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.EnhancedSRStorage,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "ValueType": "CONTAINER",
+            "ContentSequence": [
+                {
+                    "RelationshipType": "CONTAINS",
+                    "ValueType": "IMAGE",
+                    "ReferencedSOPSequence": [
+                        {
+                            "ReferencedSOPClassUID": uid.SegmentationStorage,
+                            "ReferencedSOPInstanceUID": "1.2.3.4",
+                            "ReferencedSegmentNumber": 1,
+                            "ReferencedFrameNumber": "2",
+                        }
+                    ],
+                },
+            ],
+        }
+    )
+    def test_segment_and_frame_number_in_image_reference(self, validator):
+        result = validator.validate()
+
+        # Referenced Segment Number and Referenced Frame Number belong
+        # to the items of the Referenced SOP Sequence of an IMAGE content item
+        for tag in (0x0062_000B, 0x0008_1160):
+            assert not has_tag_error(
+                result, "SR Document Content", tag, ErrorCode.TagUnexpected
+            )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.EnhancedSRStorage,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "ValueType": "CONTAINER",
+            "ContentSequence": [
+                {
+                    "RelationshipType": "CONTAINS",
+                    "ValueType": "COMPOSITE",
+                    "ReferencedSOPSequence": [
+                        {
+                            "ReferencedSOPClassUID": uid.SegmentationStorage,
+                            "ReferencedSOPInstanceUID": "1.2.3.4",
+                            "ReferencedSegmentNumber": 1,
+                        }
+                    ],
+                },
+            ],
+        }
+    )
+    def test_segment_number_in_composite_reference(self, validator):
+        result = validator.validate()
+
+        # a COMPOSITE content item only refers to the SOP Instance
+        assert has_tag_error(
+            result, "SR Document Content", 0x0062_000B, ErrorCode.TagUnexpected
+        )

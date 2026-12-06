@@ -199,21 +199,30 @@ class Part3Reader(SpecReader):
         current_level = 0
         current_descriptions = [{}]
         last_tag_id = None
+        # the last row, if it is an include: its description and its entry there
+        last_include = None
         for row in rows:
             columns = self._findall(row, ["td"])
             if not columns:
                 continue
             tag_name, current_level = self._get_tag_name_and_level(
-                columns[0], current_descriptions, current_level, last_tag_id
+                columns[0],
+                current_descriptions,
+                current_level,
+                last_tag_id,
+                last_include,
             )
+            last_include = None
             if len(columns) == 4:
                 last_tag_id = self._handle_regular_attribute(
                     columns, current_descriptions, last_tag_id, tag_name
                 )
             elif tag_name.startswith("Include"):
-                self._handle_included_attributes(
+                include_attr = self._handle_included_attributes(
                     tag_name, columns, current_descriptions
                 )
+                if include_attr is not None:
+                    last_include = (current_descriptions[-1], include_attr)
             else:
                 # not a valid entry, no need to handle
                 pass
@@ -232,7 +241,7 @@ class Part3Reader(SpecReader):
                 current_descriptions[-1].setdefault("include", []).append(
                     {"ref": "FuncGroup"}
                 )
-            return
+            return None
         include_ref = include_node.attrib["linkend"]
         recursive = bool(self._current_refs) and (include_ref == self._current_refs[-1])
         self._current_refs.append(include_ref)
@@ -262,6 +271,31 @@ class Part3Reader(SpecReader):
             include_attr["cond"] = condition
         current_descriptions[-1].setdefault("include", []).append(include_attr)
         self._current_refs.pop()
+        return include_attr
+
+    def _sequence_items_of_include(self, description, include_attr):
+        """Return the items of the sequence defined by an included macro,
+        if the macro consists of a single sequence, otherwise `None`.
+
+        Rows that are nested below the row of such an include describe further
+        attributes of the items of that sequence (e.g. Referenced Frame Number
+        in the Image Reference Macro, which includes the Composite Object
+        Reference Macro). To be able to add these attributes without changing
+        the included macro, the include is replaced by a copy of the sequence.
+        """
+        if "cond" in include_attr:
+            return None
+        macro = self._module_descriptions.get(include_attr["ref"])
+        if not macro or len(macro) != 1:
+            return None
+        tag_id, attribute = next(iter(macro.items()))
+        if tag_id == "include" or "items" not in attribute:
+            return None
+        description["include"].remove(include_attr)
+        if not description["include"]:
+            del description["include"]
+        description[tag_id] = copy.deepcopy(attribute)
+        return description[tag_id]["items"]
 
     def _handle_regular_attribute(
         self, columns, current_descriptions, last_tag_id, tag_name
@@ -314,7 +348,12 @@ class Part3Reader(SpecReader):
         return element, label
 
     def _get_tag_name_and_level(
-        self, column, current_descriptions, current_level, last_tag_id
+        self,
+        column,
+        current_descriptions,
+        current_level,
+        last_tag_id,
+        last_include=None,
     ):
         tag_name = self._find_text(column)
         if not tag_name:
@@ -327,13 +366,22 @@ class Part3Reader(SpecReader):
         )
         tag_name = tag_name[level:]
         if level > current_level:
-            sequence_description = {}
-            try:
-                current_descriptions[-1][last_tag_id]["items"] = sequence_description
-                current_descriptions.append(sequence_description)
-            except KeyError:
-                # silently ignore error in older specs
-                pass
+            sequence_items = None
+            if last_include is not None:
+                # the row is nested below an include
+                sequence_items = self._sequence_items_of_include(*last_include)
+            if sequence_items is not None:
+                current_descriptions.append(sequence_items)
+            else:
+                sequence_description = {}
+                try:
+                    current_descriptions[-1][last_tag_id][
+                        "items"
+                    ] = sequence_description
+                    current_descriptions.append(sequence_description)
+                except KeyError:
+                    # silently ignore error in older specs
+                    pass
         elif level < current_level:
             # Pop off (delete) the last level_delta items.
             level_delta = current_level - level
