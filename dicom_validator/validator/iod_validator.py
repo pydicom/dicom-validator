@@ -1,6 +1,7 @@
 import json
 import logging
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, cast
 
 from pydicom import DataElement, Dataset, Sequence, config
@@ -131,6 +132,37 @@ class FunctionalGroupInfo:
             else:
                 result[tag] = error
         return result
+
+
+def is_allowed_enum_value(value: Any, allowed_values: list) -> bool:
+    """Check if a value is one of the allowed enumerated values.
+
+    Numeric values are compared by their numeric value,
+    so that a decimal string value of "1.0" matches an enumerated value of "1".
+
+    Parameters
+    ----------
+    value : Any
+        The value of a DICOM attribute as read by pydicom.
+    allowed_values : list
+        The enumerated values allowed for the attribute.
+
+    Returns
+    -------
+    `True` if `value` is one of `allowed_values`.
+    """
+    if value in allowed_values:
+        return True
+    if not isinstance(value, (int, float, Decimal)):
+        return False
+    for allowed_value in allowed_values:
+        try:
+            if float(allowed_value) == float(value):
+                return True
+        except (TypeError, ValueError):
+            # not a numeric enumerated value
+            continue
+    return False
 
 
 class InvalidParameterError(Exception):
@@ -473,7 +505,7 @@ class IODValidator:
                                 cond := enums.get("cond")
                             ) and not self._object_is_required_or_allowed(cond)[0]:
                                 continue
-                            if v not in enums["val"]:
+                            if not is_allowed_enum_value(v, enums["val"]):
                                 error.code = ErrorCode.EnumValueNotAllowed
                                 error.context = error.context or {}
                                 error.context.update(
