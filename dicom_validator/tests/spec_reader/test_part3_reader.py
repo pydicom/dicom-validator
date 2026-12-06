@@ -5,7 +5,10 @@ from xml.etree import ElementTree
 import pytest
 
 from dicom_validator.spec_reader.condition import ConditionOperator, ConditionType
-from dicom_validator.spec_reader.part3_reader import Part3Reader
+from dicom_validator.spec_reader.part3_reader import (
+    Part3Reader,
+    max_sequence_items,
+)
 from dicom_validator.spec_reader.spec_reader import (
     SpecReaderFileError,
     SpecReaderLookupError,
@@ -274,3 +277,74 @@ class TestReadPart3:
         assert graphic_filled_cond.and_conditions == []
         assert graphic_filled_cond.or_conditions == []
         assert graphic_filled_cond.other_condition is None
+
+    def test_max_items_of_sequences(self, reader):
+        description = reader.module_description("C.7.3.1")
+        # "Only a single Item is permitted in this Sequence."
+        assert description["(0008,103F)"]["max_items"] == 1
+        # "Only a single Item shall be included in this Sequence."
+        assert description["(0008,1111)"]["max_items"] == 1
+        # "One or more Items shall be included in this Sequence."
+        assert "max_items" not in description["(0040,0275)"]
+        # not a sequence
+        assert "max_items" not in description["(0020,000E)"]
+
+    def test_max_items_of_sequence_in_macro(self, reader):
+        reader.module_description("C.10.5")
+        description = reader.module_description("C.10-5b")
+        # Line Style Sequence
+        assert description["(0070,0232)"]["max_items"] == 1
+
+
+@pytest.mark.parametrize(
+    "description, expected",
+    [
+        ("Only a single Item shall be included in this Sequence.", 1),
+        ("Only a single Item is permitted in this Sequence.", 1),
+        ("Only a single Item is permitted in this sequence.", 1),
+        ("Only one Item shall be included in this Sequence.", 1),
+        ("A single Item shall be included in this Sequence.", 1),
+        ("Zero or one Item shall be included in this Sequence.", 1),
+        ("One or two Items shall be included in this Sequence.", 2),
+        (
+            (
+                "Sequence that describes the line style. "
+                "Only a single Item shall be included in this Sequence."
+            ),
+            1,
+        ),
+        # no restriction of the maximum number of items
+        ("One or more Items shall be included in this Sequence.", None),
+        ("Zero or more Items shall be included in this Sequence.", None),
+        ("One or more Items are permitted in this Sequence.", None),
+        ("Sequence that describes the line style.", None),
+        ("", None),
+        # the restriction depends on a condition
+        (
+            (
+                "If Multi-energy CT Acquisition (0018,9361) is NO or is absent, "
+                "only a single Item shall be included in this Sequence. "
+                "If Multi-energy CT Acquisition (0018,9361) is YES, "
+                "one or more Items shall be included in this Sequence."
+            ),
+            None,
+        ),
+        (
+            (
+                "Only a single Item shall be included in this Sequence "
+                "if Component Type (0070,1802) has a Value of ONE_TO_RGBA."
+            ),
+            None,
+        ),
+        # the restriction applies to another sequence
+        (
+            (
+                "Only a single Item shall be included in "
+                "Anatomic Region Modifier Sequence (0008,2220)."
+            ),
+            None,
+        ),
+    ],
+)
+def test_max_sequence_items(description, expected):
+    assert max_sequence_items(description) == expected

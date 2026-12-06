@@ -151,6 +151,12 @@ Support for more cases may be added in the future.
 Defined terms are _not_ checked, because they are allowed to be user-defined, which means
 that any value may be valid.
 
+#### Number of sequence items
+A sequence is checked against the maximum number of items if the standard restricts it
+unconditionally (e.g. "Only a single Item shall be included in this Sequence").
+A restriction that depends on a condition is not checked, and neither is a minimum
+number of items, except that a type 1 sequence must not be empty.
+
 ### Using the IOD validator programmatically
 The commandline tool is based on the `DicomFileValidator` and `IODValidator` classes, which
 can also be used directly in another application, if you want to have better control of the output.

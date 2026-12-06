@@ -6,6 +6,7 @@ The information is taken from PS3.3 in docbook format as provided by ACR NEMA.
 
 import copy
 import logging
+import re
 import sys
 from itertools import groupby
 
@@ -27,6 +28,59 @@ from dicom_validator.spec_reader.spec_reader import (
 # CAUTION: The same tag may appear with different conditions in different contexts
 # (different sequences), which will not be handled automatically by SPECIAL_CASES
 SPECIAL_CASES: dict[str, Condition] = {}
+
+# The sentences defined in PS3.3, section 5.2 that restrict the number of items
+# in a sequence to a maximum, mapped to that maximum.
+MAX_ITEMS_SENTENCES: dict[str, int] = {
+    "Only a single": 1,
+    "Only one": 1,
+    "A single": 1,
+    "Zero or one": 1,
+    "One or two": 2,
+}
+
+# Matches a sentence that restricts the number of items of the sequence
+# it describes to a maximum. The match is case-sensitive on purpose:
+# these sentences are complete sentences, while a restriction that depends
+# on a condition continues another sentence ("If ..., only a single Item ...").
+MAX_ITEMS_REGEX = re.compile(
+    rf"\b({'|'.join(MAX_ITEMS_SENTENCES)}) Items? "
+    r"(?:shall be|is|are) (?:included|permitted|present)"
+    r"(?: in (?:this|the) [Ss]equencee?)?\s*(?:\.|$)"
+)
+
+# Matches any statement about the number of items in a sequence.
+ITEM_COUNT_REGEX = re.compile(
+    r"\bItems? (?:shall be|is|are|may be) (?:included|permitted|present)\b",
+    re.IGNORECASE,
+)
+
+
+def max_sequence_items(description: str) -> int | None:
+    """Return the maximum number of items that a sequence may contain
+    according to its description, or `None` if the description does not
+    unambiguously restrict it.
+
+    Only unconditional restrictions are considered. A description with more
+    than one statement about the number of items is not evaluated, because the
+    statements usually apply under different conditions.
+
+    Parameters
+    ----------
+    description : str
+        The text of the attribute description of a sequence in PS3.3.
+
+    Returns
+    -------
+    The maximum number of allowed items, or `None` if there is no restriction
+    that can be evaluated.
+    """
+    if len(ITEM_COUNT_REGEX.findall(description)) != 1:
+        return None
+    match = MAX_ITEMS_REGEX.search(description)
+    if match is None:
+        return None
+    return MAX_ITEMS_SENTENCES[match.group(1)]
 
 
 class Part3Reader(SpecReader):
@@ -297,6 +351,10 @@ class Part3Reader(SpecReader):
                         used_enum_values.append(enum_value)
                     if used_enum_values:
                         current_descriptions[-1][tag_id]["enums"] = used_enum_values
+                if info["vr"] == "SQ":
+                    max_items = max_sequence_items(self._find_all_text(columns[3]))
+                    if max_items is not None:
+                        current_descriptions[-1][tag_id]["max_items"] = max_items
 
             last_tag_id = tag_id
         return last_tag_id

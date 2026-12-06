@@ -458,6 +458,15 @@ class IODValidator:
                 value is None or isinstance(value, (Sequence, str)) and not value
             ):
                 error.code = ErrorCode.TagEmpty
+            max_items = attribute.get("max_items")
+            if (
+                max_items is not None
+                and isinstance(value, Sequence)
+                and len(value) > max_items
+            ):
+                error.code = ErrorCode.TooManyItems
+                error.context = error.context or {}
+                error.context.update({"items": len(value), "max_items": max_items})
             if value is not None and (not isinstance(value, str) or value):
                 if not isinstance(value, (MultiValue, list)):
                     value = [value]
