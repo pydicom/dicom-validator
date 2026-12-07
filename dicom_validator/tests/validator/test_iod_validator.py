@@ -2,8 +2,10 @@ import logging
 
 import pytest
 from pydicom import DataElement, uid
+from pydicom.valuerep import IS, DSdecimal, DSfloat
 
 from dicom_validator.tests.utils import has_tag_error
+from dicom_validator.validator.iod_validator import is_allowed_enum_value
 from dicom_validator.validator.validation_result import ErrorCode, Status
 
 pytestmark = pytest.mark.usefixtures("disable_logging")
@@ -860,3 +862,65 @@ class TestIODValidator:
         assert not has_tag_error(
             result, "Multi-frame Functional Groups", 0x5200_9229, ErrorCode.TagMissing
         )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.DigitalXRayImageStorageForPresentation,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "RescaleIntercept": "0.0",
+            "RescaleSlope": "1.00",
+        }
+    )
+    def test_valid_decimal_string_enum_value(self, validator):
+        result = validator.validate()
+
+        # Rescale Intercept and Rescale Slope: the enumerated values are 0 and 1,
+        # the decimal strings have the same numeric values
+        assert not has_tag_error(
+            result, "DX Image", 0x0028_1052, ErrorCode.EnumValueNotAllowed
+        )
+        assert not has_tag_error(
+            result, "DX Image", 0x0028_1053, ErrorCode.EnumValueNotAllowed
+        )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.DigitalXRayImageStorageForPresentation,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "RescaleIntercept": "0",
+            "RescaleSlope": "2.0",
+        }
+    )
+    def test_invalid_decimal_string_enum_value(self, validator):
+        result = validator.validate()
+
+        assert not has_tag_error(
+            result, "DX Image", 0x0028_1052, ErrorCode.EnumValueNotAllowed
+        )
+        assert has_tag_error(
+            result, "DX Image", 0x0028_1053, ErrorCode.EnumValueNotAllowed
+        )
+
+
+@pytest.mark.parametrize(
+    "value, allowed_values, expected",
+    [
+        ("IDENTITY", ["IDENTITY", "INVERSE"], True),
+        ("INVALID", ["IDENTITY", "INVERSE"], False),
+        (8, [8, 16], True),
+        (1, [8, 16], False),
+        (DSfloat("1.0"), ["1"], True),
+        (DSfloat("1"), ["1"], True),
+        (DSfloat("0.0"), ["0"], True),
+        (DSfloat("2.0"), ["1"], False),
+        (DSdecimal("1.00"), ["1"], True),
+        (IS("3"), ["3"], True),
+        (IS("3"), [3, 4], True),
+        (DSfloat("1.0"), ["YES", "NO"], False),
+        ("1.0", ["1"], False),
+    ],
+)
+def test_is_allowed_enum_value(value, allowed_values, expected):
+    assert is_allowed_enum_value(value, allowed_values) == expected
