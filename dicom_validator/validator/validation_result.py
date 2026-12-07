@@ -22,6 +22,8 @@ class ErrorCode(enum.Enum):
     """The value failed the VR validation"""
     InvalidSequence = 7
     """Invalid DICOM sequence"""
+    TooManyItems = 8
+    """Sequence has more items than allowed"""
 
 
 class ErrorScope(enum.Enum):

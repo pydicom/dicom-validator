@@ -860,3 +860,93 @@ class TestIODValidator:
         assert not has_tag_error(
             result, "Multi-frame Functional Groups", 0x5200_9229, ErrorCode.TagMissing
         )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.CTImageStorage,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "SeriesDescriptionCodeSequence": [
+                {
+                    "CodeValue": "1",
+                    "CodingSchemeDesignator": "99TEST",
+                    "CodeMeaning": "Test",
+                },
+                {
+                    "CodeValue": "1",
+                    "CodingSchemeDesignator": "99TEST",
+                    "CodeMeaning": "Test",
+                },
+            ],
+        }
+    )
+    def test_too_many_sequence_items(self, validator, caplog):
+        caplog.set_level(logging.WARNING)
+        result = validator.validate()
+
+        assert result.status == Status.Failed
+        # Series Description Code Sequence - only a single item is permitted
+        assert has_tag_error(
+            result,
+            "General Series",
+            0x0008_103F,
+            ErrorCode.TooManyItems,
+            {"items": 2, "max_items": 1},
+        )
+
+        messages = [rec.message for rec in caplog.records]
+        assert (
+            "Tag (0008,103F) (Series Description Code Sequence) "
+            "has 2 items, but at most 1 is allowed"
+        ) in messages
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.CTImageStorage,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "SeriesDescriptionCodeSequence": [
+                {
+                    "CodeValue": "1",
+                    "CodingSchemeDesignator": "99TEST",
+                    "CodeMeaning": "Test",
+                },
+            ],
+            # one or more items are permitted
+            "RequestAttributesSequence": [
+                {"RequestedProcedureID": "1", "ScheduledProcedureStepID": "1"},
+                {"RequestedProcedureID": "2", "ScheduledProcedureStepID": "2"},
+            ],
+        }
+    )
+    def test_allowed_number_of_sequence_items(self, validator):
+        result = validator.validate()
+
+        assert not has_tag_error(
+            result, "General Series", 0x0008_103F, ErrorCode.TooManyItems
+        )
+        assert not has_tag_error(
+            result, "General Series", 0x0040_0275, ErrorCode.TooManyItems
+        )
+
+    @pytest.mark.tag_set(
+        {
+            "SOPClassUID": uid.GrayscaleSoftcopyPresentationStateStorage,
+            "PatientName": "XXX",
+            "PatientID": "ZZZ",
+            "GraphicAnnotationSequence": [
+                {"GraphicObjectSequence": [{"LineStyleSequence": [{}, {}]}]}
+            ],
+        }
+    )
+    def test_too_many_items_in_nested_sequence(self, validator):
+        result = validator.validate()
+
+        # Line Style Sequence - only a single item shall be included
+        assert has_tag_error(
+            result,
+            "Graphic Annotation",
+            0x0070_0232,
+            ErrorCode.TooManyItems,
+            {"items": 2, "max_items": 1},
+        )

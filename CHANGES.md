@@ -2,6 +2,15 @@
 The released versions correspond to PyPi releases.
 `dicom-validator` versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Features
+* Sequences are checked against the maximum number of items that the standard
+  allows for them, for example "Only a single Item shall be included in this
+  Sequence". A sequence with more items is reported with the new error code
+  `ErrorCode.TooManyItems`
+  (see [#314](https://github.com/pydicom/dicom-validator/pull/314)).
+
 ## [Version 0.9.1](https://pypi.python.org/pypi/dicom-validator/0.9.1) (2026-12-05)
 Bug fix release.
 

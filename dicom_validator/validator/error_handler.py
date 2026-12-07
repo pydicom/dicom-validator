@@ -204,6 +204,14 @@ class ValidationResultFormatter:
                 return f" has invalid value '{error.context['value']}' for VR {error.context['VR'] if error.context else ''}"
             case ErrorCode.InvalidSequence:
                 return " is not a valid sequence, ignoring it"
+            case ErrorCode.TooManyItems:
+                error.context = error.context or {}
+                max_items = error.context.get("max_items", "")
+                return (
+                    f" has {error.context.get('items', '')} items{postfix},"
+                    f" but at most {max_items} "
+                    f"{'is' if max_items == 1 else 'are'} allowed"
+                )
             case _:
                 return ""
 
