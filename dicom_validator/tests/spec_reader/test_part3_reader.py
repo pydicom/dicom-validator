@@ -274,3 +274,35 @@ class TestReadPart3:
         assert graphic_filled_cond.and_conditions == []
         assert graphic_filled_cond.or_conditions == []
         assert graphic_filled_cond.other_condition is None
+
+    @pytest.mark.parametrize(
+        "edition", ["2015b", "2026b"], indirect=["edition"], scope="session"
+    )
+    def test_rows_nested_below_include(self, reader):
+        reader.module_description("C.17.3")
+        descriptions = reader.module_descriptions()
+
+        # the Composite Object Reference Macro consists of a sequence
+        composite_reference = descriptions["C.18.3-1"]
+        assert list(composite_reference) == ["(0008,1199)"]
+        assert list(composite_reference["(0008,1199)"]["items"]) == ["include"]
+
+        # the Image Reference Macro includes that macro and adds attributes
+        # to the items of its sequence in rows nested below the include
+        image_reference = descriptions["C.18.4-1"]
+        assert list(image_reference) == ["(0008,1199)"]
+        items = image_reference["(0008,1199)"]["items"]
+        assert items["(0008,1160)"]["name"] == "Referenced Frame Number"
+        assert items["(0062,000B)"]["name"] == "Referenced Segment Number"
+        # the reference to a presentation state is nested
+        assert "items" in items["(0008,1199)"]
+        assert [d["ref"] for d in items["include"]] == ["10-11"]
+
+        # the same for the Waveform Reference Macro
+        waveform_reference = descriptions["C.18.5-1"]
+        assert list(waveform_reference) == ["(0008,1199)"]
+        items = waveform_reference["(0008,1199)"]["items"]
+        assert items["(0040,A0B0)"]["name"] == "Referenced Waveform Channels"
+
+        # the included macro itself is unchanged
+        assert list(composite_reference["(0008,1199)"]["items"]) == ["include"]
