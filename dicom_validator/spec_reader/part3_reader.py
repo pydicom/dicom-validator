@@ -342,9 +342,12 @@ class Part3Reader(SpecReader):
                 current_descriptions.append({})
         return tag_name, level
 
-    def _collect_modules(self, table_section, check_rowspan):
+    def _collect_modules(self, table_section, check_rowspan, table_node=None):
         modules = {}
-        module_rows = self._findall(table_section, ["table", "tbody", "tr"])
+        if table_node is None:
+            module_rows = self._findall(table_section, ["table", "tbody", "tr"])
+        else:
+            module_rows = self._findall(table_node, ["tbody", "tr"])
         row_span = 0
         for row in module_rows:
             columns = self._findall(row, ["td"])
@@ -409,9 +412,44 @@ class Part3Reader(SpecReader):
         group_macro_sections = self._find_sections_with_title_endings(
             iod_node, (" Functional Group Macros",), depth=1
         )
+        if not group_macro_sections:
+            # in some IODs (e.g. Segmentation and Parametric Map) the section
+            # with the table of the macros has another title
+            group_macro_sections = [
+                section
+                for section in self._find_sections_with_title_endings(
+                    iod_node, (" Functional Groups",), depth=1
+                )
+                if self._has_functional_group_macro_table(section)
+            ]
         if len(group_macro_sections) == 1:
-            macros = self._collect_modules(group_macro_sections[0], check_rowspan=False)
+            section = group_macro_sections[0]
+            macros = self._collect_modules(section, check_rowspan=False)
+            if not macros:
+                # the section may only refer to the table of another IOD
+                # (e.g. Enhanced MR Color Image refers to Enhanced MR Image)
+                table_node = self._get_referenced_table(section)
+                if table_node is not None:
+                    macros = self._collect_modules(
+                        section, check_rowspan=False, table_node=table_node
+                    )
         return macros
+
+    def _has_functional_group_macro_table(self, section):
+        caption = self._find(section, ["table", "caption"])
+        return (
+            caption is not None
+            and caption.text is not None
+            and caption.text.strip().endswith(" Functional Group Macros")
+        )
+
+    def _get_referenced_table(self, section):
+        for xref in section.iter(self.docbook_ns + "xref"):
+            reference = xref.attrib.get("linkend", "")
+            if reference.startswith("table_"):
+                element, label = self._get_ref_element_and_label(reference)
+                return self._get_ref_node(element, label)
+        return None
 
     def _find_sections_with_title_endings(self, node, title_endings, depth=0):
         section_nodes = self._findall(node, ["section"])
