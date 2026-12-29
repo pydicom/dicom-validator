@@ -151,6 +151,9 @@ Support for more cases may be added in the future.
 Defined terms are _not_ checked, because they are allowed to be user-defined, which means
 that any value may be valid.
 
+See the [documentation](https://dicom-validator.readthedocs.io/en/latest/source/validate_uids.html#limitations)
+for limitations of the validator.
+
 ### Using the IOD validator programmatically
 The commandline tool is based on the `DicomFileValidator` and `IODValidator` classes, which
 can also be used directly in another application, if you want to have better control of the output.

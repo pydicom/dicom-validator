@@ -16,6 +16,7 @@ from dicom_validator.validator.validation_result import (
     DicomTag,
     ErrorCode,
     Status,
+    TagError,
     ValidationResult,
 )
 
@@ -217,3 +218,21 @@ def test_formatter_failed_validation_message(result, expected) -> None:
     """Check that every failed-validation status maps to the correct message."""
     formatter = ValidationResultFormatter()
     assert formatter.failed_validation_message(result) == expected
+
+
+@pytest.mark.parametrize(
+    "max_items, expected",
+    [
+        (1, " has 3 items, but at most 1 is allowed"),
+        (2, " has 3 items, but at most 2 are allowed"),
+    ],
+)
+def test_formatter_error_message_too_many_items(max_items, expected) -> None:
+    """Check too many sequence items are converted to human-readable text."""
+    tag_error = TagError(
+        code=ErrorCode.TooManyItems,
+        context={"items": 3, "max_items": max_items},
+    )
+
+    formatter = ValidationResultFormatter()
+    assert formatter.error_message(tag_error) == expected
